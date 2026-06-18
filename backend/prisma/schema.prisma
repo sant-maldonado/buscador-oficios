@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Trade {
+  PLOMERO
+  GASISTA
+  ELECTRICISTA
+  PINTOR
+  CARPINTERO
+  ALBANIL
+  CERRAJERO
+  JARDINERO
+  TECHISTA
+  PISCINERO
+  OTRO
+}
+
+enum Plan {
+  FREE
+  FEATURED
+  PREMIUM
+}
+
+enum JobStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  PAID
+  CANCELLED
+}
+
+model Professional {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  phone       String
+  password    String
+  trade       Trade
+  province    String
+  city        String
+  address     String?
+  description String?
+  photo       String?
+  documentId  String?  @map("document_id")
+  verified    Boolean  @default(false)
+  plan        Plan     @default(FREE)
+  featuredUntil DateTime? @map("featured_until")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  reviews  Review[]
+  jobs     Job[]
+
+  @@map("professionals")
+}
+
+model Client {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String?
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  reviews Review[]
+  jobs    Job[]
+
+  @@map("clients")
+}
+
+model Review {
+  id             Int      @id @default(autoincrement())
+  professionalId Int      @map("professional_id")
+  clientId       Int      @map("client_id")
+  rating         Int      // 1-5
+  comment        String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, clientId])
+  @@map("reviews")
+}
+
+model Job {
+  id             Int       @id @default(autoincrement())
+  professionalId Int       @map("professional_id")
+  clientId       Int       @map("client_id")
+  description    String
+  amount         Float?
+  commission     Float?
+  status         JobStatus @default(PENDING)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  completedAt    DateTime? @map("completed_at")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("jobs")
+}
